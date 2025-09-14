@@ -258,7 +258,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
 
   return (
     <SidebarProvider>
-      <div className="flex h-screen bg-background">
+      <div className="flex h-screen w-full bg-background">
         <Sidebar>
           <SidebarHeader>
             <div className="flex items-center gap-2 font-headline font-semibold text-lg p-2">
@@ -292,7 +292,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
           </SidebarContent>
         </Sidebar>
 
-        <div className="flex flex-col flex-1 min-w-0">
+        <div className="flex flex-1 flex-col min-w-0">
           <header className="flex items-center justify-between border-b p-2 h-14 flex-shrink-0">
             <SidebarTrigger />
             <div className="flex items-center gap-2">
