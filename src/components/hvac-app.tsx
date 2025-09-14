@@ -9,7 +9,6 @@ import {
   Sidebar,
   SidebarHeader,
   SidebarContent,
-  SidebarInset,
   SidebarTrigger,
   SidebarGroup,
 } from '@/components/ui/sidebar';
@@ -192,7 +191,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
 
   return (
     <SidebarProvider>
-      <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] min-h-screen">
+      <div className="flex min-h-screen">
         <Sidebar collapsible="icon" variant="sidebar" side="left" className="border-r">
           <SidebarHeader>
              <div className="flex items-center gap-2 font-headline font-semibold text-lg p-2">
@@ -225,7 +224,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
           </SidebarContent>
         </Sidebar>
 
-        <div className="flex flex-col min-w-0">
+        <div className="flex flex-col flex-1 min-w-0">
           <header className="flex items-center justify-between border-b p-2 h-14">
             <SidebarTrigger />
             <div className="flex items-center gap-2">
