@@ -192,7 +192,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen">
+      <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] min-h-screen">
         <Sidebar collapsible="icon" variant="sidebar" side="left" className="border-r">
           <SidebarHeader>
              <div className="flex items-center gap-2 font-headline font-semibold text-lg p-2">
@@ -225,7 +225,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
           </SidebarContent>
         </Sidebar>
 
-        <SidebarInset>
+        <div className="flex flex-col">
           <header className="flex items-center justify-between border-b p-2 h-14">
             <SidebarTrigger />
             <div className="flex items-center gap-2">
@@ -235,7 +235,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
               </Button>
             </div>
           </header>
-          <main className="relative h-[calc(100vh-3.5rem)]">
+          <main className="relative flex-1">
             <MapView
               jobs={jobs}
               technicians={technicians}
@@ -258,7 +258,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
               </div>
             )}
           </main>
-        </SidebarInset>
+        </div>
       </div>
       <Dialog open={!!reasoning} onOpenChange={(open) => !open && setReasoning(null)}>
         <DialogContent>
