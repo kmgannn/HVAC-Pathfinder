@@ -9,8 +9,6 @@ import {
   Sidebar,
   SidebarHeader,
   SidebarContent,
-  SidebarTrigger,
-  SidebarGroup,
 } from '@/components/ui/sidebar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from './ui/button';
@@ -260,11 +258,11 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
   return (
     <SidebarProvider>
       <div className="flex h-screen w-full bg-background">
-        <Sidebar>
+        <Sidebar collapsible="none">
           <SidebarHeader>
             <div className="flex items-center gap-2 font-headline font-semibold text-lg p-2">
               <DashboardIcon className="text-primary size-7" />
-              <span className="group-data-[collapsible=icon]:hidden">HVAC Pathfinder</span>
+              <span>HVAC Pathfinder</span>
             </div>
           </SidebarHeader>
           <SidebarContent>
@@ -294,8 +292,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
         </Sidebar>
 
         <div className="flex flex-1 flex-col min-w-0">
-          <header className="flex items-center justify-between border-b p-2 h-14 flex-shrink-0">
-            <SidebarTrigger />
+          <header className="flex items-center justify-end border-b p-2 h-14 flex-shrink-0">
             <div className="flex items-center gap-2">
                <Button variant="outline" onClick={handleSuggestClusters} disabled={loading !== 'idle'}>
                 {loading === 'suggestingClusters' ? <Loader className="animate-spin" /> : <Sparkles />}
