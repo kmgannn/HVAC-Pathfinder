@@ -118,6 +118,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
         longitude: tech.homeBase.lng,
         availableUntil: '2024-12-31T23:59:59Z',
         skills: tech.skills,
+        workload: tech.workload,
       })),
       preferredClusterCount: 3,
     };
