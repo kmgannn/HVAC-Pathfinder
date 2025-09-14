@@ -78,6 +78,11 @@ export function MapView({
     if (tech.id === assignedTechnicianId) {
         return { background: 'hsl(var(--primary))', glyphColor: '#fff', borderColor: 'hsl(var(--primary))', scale: 1.2 };
     }
+    if (tech.workload === 0) {
+        // Green for available
+        return { background: 'hsl(142.1 76.2% 36.3%)', glyphColor: '#fff', borderColor: 'hsl(142.1 76.2% 36.3%)' };
+    }
+    // Black for busy
     return { background: '#000', glyphColor: '#fff', borderColor: '#000' };
   };
 
