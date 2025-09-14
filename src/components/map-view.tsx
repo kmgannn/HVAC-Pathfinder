@@ -13,8 +13,6 @@ const mapOptions = {
   mapId: 'e8b3e3e23932789', // A custom map style from Google Cloud Console
   center: { lat: 39.7392, lng: -104.9903 }, // Denver, CO
   zoom: 12,
-  disableDefaultUI: true,
-  gestureHandling: 'greedy',
 };
 
 interface MapViewProps {
