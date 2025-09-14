@@ -36,36 +36,56 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
   const [suggestedClusters, setSuggestedClusters] = React.useState<JobCluster[]>([]);
   const [activeCluster, setActiveCluster] = React.useState<JobCluster | null>(null);
   const [recommendedTechnicianId, setRecommendedTechnicianId] = React.useState<string | null>(null);
+  const [assignedTechnicianId, setAssignedTechnicianId] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState<LoadingStates>('idle');
   const [reasoning, setReasoning] = React.useState<string | null>(null);
 
   const { toast } = useToast();
+  
+  const updateActiveCluster = (jobIds: Set<string>) => {
+    if (jobIds.size === 0) {
+      setActiveCluster(null);
+      setAssignedTechnicianId(null);
+      setRecommendedTechnicianId(null);
+      return;
+    }
+    
+    const clusterJobIds = Array.from(jobIds);
+    const firstJobInCluster = jobs.find(j => j.id === clusterJobIds[0]);
+    const technicianId = firstJobInCluster?.technicianId;
+
+    const isConsistentAssignment = clusterJobIds.every(jobId => {
+      const job = jobs.find(j => j.id === jobId);
+      return job?.technicianId === technicianId && job.status === (technicianId ? 'Assigned' : 'Unassigned');
+    });
+
+    if (isConsistentAssignment) {
+      setAssignedTechnicianId(technicianId || null);
+    } else {
+      setAssignedTechnicianId(null);
+    }
+
+    setActiveCluster({ id: 'manual', jobIds: clusterJobIds });
+  };
 
   const handleJobSelect = (jobId: string, isSelected: boolean) => {
-    setSelectedJobIds(prev => {
-      const newSet = new Set(prev);
-      if (isSelected) {
-        newSet.add(jobId);
-      } else {
-        newSet.delete(jobId);
-      }
-      // When manual selection changes, clear AI-suggested clusters
-      setSuggestedClusters([]);
-      setRecommendedTechnicianId(null);
-      // Update active cluster based on manual selection
-      if (newSet.size > 0) {
-        setActiveCluster({ id: 'manual', jobIds: Array.from(newSet) });
-      } else {
-        setActiveCluster(null);
-      }
-      return newSet;
-    });
+    const newSet = new Set(selectedJobIds);
+    if (isSelected) {
+      newSet.add(jobId);
+    } else {
+      newSet.delete(jobId);
+    }
+    setSelectedJobIds(newSet);
+    setSuggestedClusters([]);
+    updateActiveCluster(newSet);
   };
 
   const handleClusterSelect = (cluster: JobCluster) => {
-    setSelectedJobIds(new Set(cluster.jobIds));
+    const jobIds = new Set(cluster.jobIds);
+    setSelectedJobIds(jobIds);
     setActiveCluster(cluster);
     setRecommendedTechnicianId(cluster.technicianId || null);
+    updateActiveCluster(jobIds);
   };
   
   const clearSelection = () => {
@@ -73,6 +93,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
     setActiveCluster(null);
     setSuggestedClusters([]);
     setRecommendedTechnicianId(null);
+    setAssignedTechnicianId(null);
   };
 
   const handleSuggestClusters = async () => {
@@ -145,6 +166,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
     const result = await getTechnicianRecommendation(input);
     if (result.success && result.data) {
       setRecommendedTechnicianId(result.data.technicianId);
+      setAssignedTechnicianId(null);
       setReasoning(result.data.reason);
       toast({
         title: "AI Recommendation",
@@ -163,6 +185,8 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
   const handleAssignCluster = (technicianId: string) => {
     if (!activeCluster) return;
 
+    const clusterSize = activeCluster.jobIds.length;
+
     setJobs(prevJobs =>
       prevJobs.map(job =>
         activeCluster.jobIds.includes(job.id)
@@ -174,24 +198,55 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
     setTechnicians(prevTechs =>
       prevTechs.map(tech =>
         tech.id === technicianId
-          ? { ...tech, workload: tech.workload + activeCluster.jobIds.length }
+          ? { ...tech, workload: tech.workload + clusterSize }
           : tech
       )
     );
 
     toast({
       title: 'Cluster Assigned!',
-      description: `Assigned ${activeCluster.jobIds.length} jobs to ${technicians.find(t=>t.id === technicianId)?.name}.`,
+      description: `Assigned ${clusterSize} jobs to ${technicians.find(t=>t.id === technicianId)?.name}.`,
     });
     
-    clearSelection();
+    setAssignedTechnicianId(technicianId);
+    setRecommendedTechnicianId(null);
+  };
+
+  const handleUnassignCluster = () => {
+    if (!activeCluster || !assignedTechnicianId) return;
+
+    const clusterSize = activeCluster.jobIds.length;
+
+    setJobs(prevJobs => 
+      prevJobs.map(job => 
+        activeCluster.jobIds.includes(job.id)
+          ? { ...job, status: 'Unassigned', technicianId: undefined }
+          : job
+      )
+    );
+    
+    setTechnicians(prevTechs => 
+      prevTechs.map(tech => 
+        tech.id === assignedTechnicianId
+          ? { ...tech, workload: Math.max(0, tech.workload - clusterSize) }
+          : tech
+      )
+    );
+
+    toast({
+      title: 'Cluster Unassigned!',
+      description: `Unassigned ${clusterSize} jobs.`,
+    });
+    
+    setAssignedTechnicianId(null);
   };
   
+  const allJobs = jobs; 
   const unassignedJobs = jobs.filter(job => job.status === 'Unassigned');
 
   return (
     <SidebarProvider>
-      <div className="flex h-screen w-full">
+       <div className="flex h-screen w-full">
         <Sidebar collapsible="icon" variant="sidebar" side="left" className="border-r">
           <SidebarHeader>
              <div className="flex items-center gap-2 font-headline font-semibold text-lg p-2">
@@ -207,7 +262,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
               </TabsList>
               <TabsContent value="jobs" className="flex-1 overflow-auto mt-2">
                 <JobList
-                  jobs={unassignedJobs}
+                  jobs={allJobs}
                   selectedJobIds={selectedJobIds}
                   onJobSelect={handleJobSelect}
                 />
@@ -217,6 +272,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
                     technicians={technicians}
                     activeCluster={activeCluster}
                     recommendedTechnicianId={recommendedTechnicianId}
+                    assignedTechnicianId={assignedTechnicianId}
                     onAssignCluster={handleAssignCluster}
                 />
               </TabsContent>
@@ -241,6 +297,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
               selectedJobIds={selectedJobIds}
               suggestedClusters={suggestedClusters}
               activeCluster={activeCluster}
+              assignedTechnicianId={assignedTechnicianId}
               onJobClick={(jobId) => handleJobSelect(jobId, !selectedJobIds.has(jobId))}
               onClusterClick={handleClusterSelect}
             />
@@ -253,6 +310,8 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
                     onClear={clearSelection}
                     onRecommendTechnician={handleRecommendTechnician}
                     isLoading={loading === 'recommendingTechnician'}
+                    assignedTechnicianId={assignedTechnicianId}
+                    onUnassign={handleUnassignCluster}
                  />
               </div>
             )}

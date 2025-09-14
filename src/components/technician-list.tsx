@@ -13,6 +13,7 @@ interface TechnicianListProps {
   technicians: Technician[];
   activeCluster: JobCluster | null;
   recommendedTechnicianId: string | null;
+  assignedTechnicianId: string | null;
   onAssignCluster: (technicianId: string) => void;
 }
 
@@ -20,6 +21,7 @@ export default function TechnicianList({
   technicians,
   activeCluster,
   recommendedTechnicianId,
+  assignedTechnicianId,
   onAssignCluster,
 }: TechnicianListProps) {
   return (
@@ -27,8 +29,9 @@ export default function TechnicianList({
       <div className="space-y-3 pr-2">
         {technicians.map(tech => {
           const isRecommended = tech.id === recommendedTechnicianId;
+          const isAssigned = tech.id === assignedTechnicianId;
           return (
-            <Card key={tech.id} className={cn("transition-all", isRecommended && "border-primary shadow-lg")}>
+            <Card key={tech.id} className={cn("transition-all", (isRecommended || isAssigned) && "border-primary shadow-lg")}>
               <CardHeader className="flex-row items-start gap-4 space-y-0">
                 <Avatar>
                   <AvatarImage src={tech.avatarUrl} alt={tech.name} data-ai-hint={tech.avatarHint} />
@@ -37,7 +40,7 @@ export default function TechnicianList({
                 <div className="grid gap-1">
                   <CardTitle className="flex items-center gap-2">
                     {tech.name}
-                    {isRecommended && <Star className="size-4 text-primary fill-primary" />}
+                    {(isRecommended || isAssigned) && <Star className="size-4 text-primary fill-primary" />}
                   </CardTitle>
                   <CardDescription>Workload: {tech.workload} jobs</CardDescription>
                 </div>
@@ -50,7 +53,7 @@ export default function TechnicianList({
               <CardFooter>
                 <Button
                   className="w-full"
-                  disabled={!activeCluster}
+                  disabled={!activeCluster || !!assignedTechnicianId}
                   onClick={() => onAssignCluster(tech.id)}
                 >
                   Assign Cluster

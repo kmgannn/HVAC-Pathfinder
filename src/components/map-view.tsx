@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { APIProvider, Map, AdvancedMarker, Pin, InfoWindow } from '@vis.gl/react-google-maps';
+import { APIProvider, Map, AdvancedMarker, Pin } from '@vis.gl/react-google-maps';
 import type { Job, Technician, JobCluster } from '@/lib/types';
 import { Wrench, User } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -11,9 +11,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
 const mapOptions = {
-  mapId: 'e8b3e3e23932789', // A custom map style from Google Cloud Console
-  disableDefaultUI: true,
-  gestureHandling: 'cooperative',
+  mapId: 'e8b3e3e23932789',
 };
 
 const initialCenter = { lat: 39.7392, lng: -104.9903 }; // Denver, CO
@@ -25,6 +23,7 @@ interface MapViewProps {
   selectedJobIds: Set<string>;
   suggestedClusters: JobCluster[];
   activeCluster: JobCluster | null;
+  assignedTechnicianId: string | null;
   onJobClick: (jobId: string) => void;
   onClusterClick: (cluster: JobCluster) => void;
 }
@@ -35,6 +34,7 @@ export function MapView({
   selectedJobIds,
   suggestedClusters,
   activeCluster,
+  assignedTechnicianId,
   onJobClick,
   onClusterClick,
 }: MapViewProps) {
@@ -63,12 +63,20 @@ export function MapView({
       return { background: 'hsl(var(--primary))', glyphColor: '#fff', borderColor: 'hsl(var(--primary))' };
     }
     if (job.status === 'Assigned') {
-      return { background: '#9ca3af', glyphColor: '#fff', borderColor: '#9ca3af' };
+      const techColor = technicians.find(t => t.id === job.technicianId) ? 'hsl(var(--primary))' : '#9ca3af';
+      return { background: techColor, glyphColor: '#fff', borderColor: techColor, scale: 1.1 };
     }
     if (suggestedClusters.some(c => c.jobIds.includes(job.id))) {
       return { background: 'hsl(var(--accent))', glyphColor: 'hsl(var(--accent-foreground))', borderColor: 'hsl(var(--accent))' };
     }
     return { background: '#fff', glyphColor: '#000', borderColor: '#000' };
+  };
+  
+  const getTechPinProps = (tech: Technician) => {
+    if (tech.id === assignedTechnicianId) {
+        return { background: 'hsl(var(--primary))', glyphColor: '#fff', borderColor: 'hsl(var(--primary))', scale: 1.2 };
+    }
+    return { background: '#000', glyphColor: '#fff', borderColor: '#000' };
   };
 
   const handleCameraChange = (ev: { detail: { center: any; zoom: any; } }) => {
@@ -84,6 +92,7 @@ export function MapView({
         zoom={zoom}
         onCameraChanged={handleCameraChange}
         gestureHandling={isMobile ? 'greedy' : 'cooperative'}
+        disableDefaultUI={isMobile}
       >
         {jobs.filter(j => j.status !== 'Completed').map(job => (
           <AdvancedMarker key={job.id} position={job.location} onClick={() => onJobClick(job.id)}>
@@ -95,7 +104,7 @@ export function MapView({
 
         {technicians.map(tech => (
           <AdvancedMarker key={tech.id} position={tech.homeBase}>
-            <Pin background={'#000'} borderColor={'#000'} glyphColor={'#fff'}>
+            <Pin {...getTechPinProps(tech)}>
               <User size={16} />
             </Pin>
           </AdvancedMarker>

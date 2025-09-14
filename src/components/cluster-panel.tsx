@@ -4,7 +4,7 @@ import type { Job, JobCluster } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Button } from './ui/button';
 import { ScrollArea } from './ui/scroll-area';
-import { Loader, Sparkles, X } from 'lucide-react';
+import { Loader, Sparkles, X, Trash2 } from 'lucide-react';
 import { Badge } from './ui/badge';
 
 interface ClusterPanelProps {
@@ -13,6 +13,8 @@ interface ClusterPanelProps {
   onClear: () => void;
   onRecommendTechnician: () => void;
   isLoading: boolean;
+  assignedTechnicianId: string | null;
+  onUnassign: () => void;
 }
 
 export default function ClusterPanel({
@@ -21,6 +23,8 @@ export default function ClusterPanel({
   onClear,
   onRecommendTechnician,
   isLoading,
+  assignedTechnicianId,
+  onUnassign,
 }: ClusterPanelProps) {
   const clusterJobs = jobs.filter(job => cluster.jobIds.includes(job.id));
   
@@ -46,17 +50,24 @@ export default function ClusterPanel({
                   <p className="font-medium">{job.customerName}</p>
                   <p className="text-xs text-muted-foreground">{job.address}</p>
                 </div>
-                <Badge variant="outline">{job.priority}</Badge>
+                <Badge variant={job.status === 'Assigned' ? 'default' : 'outline'}>{job.status}</Badge>
               </div>
             ))}
           </div>
         </ScrollArea>
       </CardContent>
-      <CardFooter>
-        <Button className="w-full" onClick={onRecommendTechnician} disabled={isLoading}>
-          {isLoading ? <Loader className="animate-spin" /> : <Sparkles />}
-          Recommend Technician (AI)
-        </Button>
+      <CardFooter className="gap-2">
+        {assignedTechnicianId ? (
+            <Button variant="destructive" className="w-full" onClick={onUnassign}>
+                <Trash2 />
+                Unassign Cluster
+            </Button>
+        ) : (
+            <Button className="w-full" onClick={onRecommendTechnician} disabled={isLoading}>
+                {isLoading ? <Loader className="animate-spin" /> : <Sparkles />}
+                Recommend Technician (AI)
+            </Button>
+        )}
       </CardFooter>
     </Card>
   );
