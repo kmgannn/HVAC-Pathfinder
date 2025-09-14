@@ -72,7 +72,7 @@ const recommendBestTechnicianForClusterFlow = ai.defineFlow(
   async input => {
     const {output} = await prompt(input);
     if (!output?.technicianId) {
-      throw new Error("Could not find a suitable technician for this cluster. " + (output?.reason || ""));
+      throw new Error(`Could not find a suitable technician. ${output?.reason || 'No qualified technician available.'}`);
     }
     return {
       technicianId: output.technicianId,
