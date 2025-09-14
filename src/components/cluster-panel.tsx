@@ -27,6 +27,7 @@ export default function ClusterPanel({
   onUnassign,
 }: ClusterPanelProps) {
   const clusterJobs = jobs.filter(job => cluster.jobIds.includes(job.id));
+  const hasRecommendation = !!cluster.technicianId;
   
   return (
     <Card className="shadow-2xl">
@@ -63,9 +64,9 @@ export default function ClusterPanel({
                 Unassign Cluster
             </Button>
         ) : (
-            <Button className="w-full" onClick={onRecommendTechnician} disabled={isLoading}>
+            <Button className="w-full" onClick={onRecommendTechnician} disabled={isLoading || !hasRecommendation}>
                 {isLoading ? <Loader className="animate-spin" /> : <Sparkles />}
-                Recommend Technician (AI)
+                Show Recommendation
             </Button>
         )}
       </CardFooter>

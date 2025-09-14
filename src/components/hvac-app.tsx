@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import type { Job, Technician, JobCluster, Skill } from '@/lib/types';
-import { getClusterSuggestions, getTechnicianRecommendation } from '@/app/actions';
+import { getOptimalAssignments } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import {
   SidebarProvider,
@@ -66,8 +66,14 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
     } else {
       setAssignedTechnicianId(null);
     }
+    
+    const currentCluster = suggestedClusters.find(c => c.jobIds.every(id => jobIds.has(id)) && c.jobIds.length === jobIds.size);
 
-    setActiveCluster({ id: 'manual', jobIds: clusterJobIds });
+    setActiveCluster({ 
+      id: currentCluster?.id || 'manual', 
+      jobIds: clusterJobIds,
+      technicianId: currentCluster?.technicianId
+    });
   };
 
   const handleJobSelect = (jobId: string, isSelected: boolean) => {
@@ -78,7 +84,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
       newSet.delete(jobId);
     }
     setSelectedJobIds(newSet);
-    setSuggestedClusters([]);
+    setSuggestedClusters([]); // Clear AI suggestions when manual selection changes
     updateActiveCluster(newSet);
   };
 
@@ -105,34 +111,34 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
     const unassignedJobs = jobs.filter(j => j.status === 'Unassigned');
 
     const input = {
-      jobLocations: unassignedJobs.map(job => ({
-        jobId: job.id,
-        latitude: job.location.lat,
-        longitude: job.location.lng,
-      })),
-      technicianAvailability: technicians.map(tech => ({
-        technicianId: tech.id,
-        latitude: tech.homeBase.lat,
-        longitude: tech.homeBase.lng,
-        availableUntil: '2024-12-31T23:59:59Z',
-        skills: tech.skills,
-        workload: tech.workload,
-      })),
-      preferredClusterCount: 3,
+      jobs: unassignedJobs,
+      technicians: technicians,
+      preferredClusterCount: 4, // Adjust as needed
     };
 
-    const result = await getClusterSuggestions(input);
+    const result = await getOptimalAssignments(input);
+
     if (result.success && result.data) {
-      const newClusters = result.data.clusters.map((c, i) => ({
-        id: `ai-cluster-${i + 1}`,
-        jobIds: c.jobIds,
-        technicianId: c.technicianId,
-      }));
+      const newClusters: JobCluster[] = [];
+      result.data.assignments.forEach(a => {
+        newClusters.push({
+          id: `cluster-${a.clusterId}`,
+          jobIds: a.jobIds,
+          technicianId: a.technicianId,
+        });
+      });
+      result.data.unassignedClusters.forEach(c => {
+         newClusters.push({
+          id: `cluster-${c.clusterId}`,
+          jobIds: c.jobIds,
+         })
+      });
+      
       setSuggestedClusters(newClusters);
       setReasoning(result.data.reasoning);
       toast({
-        title: "AI Cluster Suggestions",
-        description: "New job clusters have been suggested on the map.",
+        title: "Assignment Suggestions",
+        description: "New job clusters have been suggested.",
       });
     } else {
       toast({
@@ -144,46 +150,15 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
     setLoading('idle');
   };
 
+  // This function is no longer needed with the new orchestrator
   const handleRecommendTechnician = async () => {
-    if (!activeCluster) return;
-    setLoading('recommendingTechnician');
-
-    const clusterJobs = jobs.filter(job => activeCluster.jobIds.includes(job.id));
-    const allRequiredSkills = Array.from(new Set(clusterJobs.flatMap(j => j.requiredSkills)))
-
-    const input = {
-      jobCluster: clusterJobs.map(job => ({
-        jobId: job.id,
-        latitude: job.location.lat,
-        longitude: job.location.lng,
-        requiredSkills: job.requiredSkills,
-      })),
-      availableTechnicians: technicians.map(tech => ({
-        technicianId: tech.id,
-        latitude: tech.homeBase.lat,
-        longitude: tech.homeBase.lng,
-        skills: tech.skills,
-        currentWorkload: tech.workload,
-      })),
-    };
-
-    const result = await getTechnicianRecommendation(input);
-    if (result.success && result.data) {
-      setRecommendedTechnicianId(result.data.technicianId);
-      setAssignedTechnicianId(null);
-      setReasoning(result.data.reason);
-      toast({
+    if (!activeCluster || !activeCluster.technicianId) return;
+    setRecommendedTechnicianId(activeCluster.technicianId);
+    const techName = technicians.find(t => t.id === activeCluster.technicianId)?.name;
+    toast({
         title: "AI Recommendation",
-        description: `Technician ${technicians.find(t => t.id === result.data?.technicianId)?.name} recommended.`,
-      });
-    } else {
-       toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: result.error,
-      });
-    }
-    setLoading('idle');
+        description: `Technician ${techName} is recommended for this cluster.`,
+    });
   };
   
   const handleAssignCluster = (technicianId: string) => {
@@ -253,12 +228,11 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
   };
   
   const allJobs = jobs; 
-  const unassignedJobs = jobs.filter(job => job.status === 'Unassigned');
 
   return (
     <SidebarProvider>
       <div className="flex h-screen w-full bg-background">
-        <Sidebar collapsible="none">
+        <Sidebar>
           <SidebarHeader>
             <div className="flex items-center gap-2 font-headline font-semibold text-lg p-2">
               <DashboardIcon className="text-primary size-7" />
@@ -296,7 +270,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
             <div className="flex items-center gap-2">
                <Button variant="outline" onClick={handleSuggestClusters} disabled={loading !== 'idle'}>
                 {loading === 'suggestingClusters' ? <Loader className="animate-spin" /> : <Sparkles />}
-                Suggest Clusters (AI)
+                Suggest Assignments (AI)
               </Button>
             </div>
           </header>
@@ -333,8 +307,8 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><Sparkles className="text-primary"/> AI Reasoning</DialogTitle>
-            <DialogDescription className="pt-4 text-foreground">
-              {reasoning}
+            <DialogDescription asChild>
+                <div className="pt-4 text-foreground prose" dangerouslySetInnerHTML={{ __html: reasoning?.replace(/\n/g, '<br />') || '' }} />
             </DialogDescription>
           </DialogHeader>
         </DialogContent>
