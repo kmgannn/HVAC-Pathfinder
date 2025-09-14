@@ -4,6 +4,7 @@ import * as React from 'react';
 import { APIProvider, Map, AdvancedMarker, Pin, InfoWindow } from '@vis.gl/react-google-maps';
 import type { Job, Technician, JobCluster } from '@/lib/types';
 import { Wrench, User } from 'lucide-react';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 // IMPORTANT: You must add your Google Maps API key as an environment variable
 // named NEXT_PUBLIC_GOOGLE_MAPS_API_KEY for the map to work.
@@ -11,9 +12,12 @@ const API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
 const mapOptions = {
   mapId: 'e8b3e3e23932789', // A custom map style from Google Cloud Console
-  center: { lat: 39.7392, lng: -104.9903 }, // Denver, CO
-  zoom: 12,
+  disableDefaultUI: true,
+  gestureHandling: 'cooperative',
 };
+
+const initialCenter = { lat: 39.7392, lng: -104.9903 }; // Denver, CO
+const initialZoom = 12;
 
 interface MapViewProps {
   jobs: Job[];
@@ -34,6 +38,10 @@ export function MapView({
   onJobClick,
   onClusterClick,
 }: MapViewProps) {
+    const isMobile = useIsMobile();
+    const [center, setCenter] = React.useState(initialCenter);
+    const [zoom, setZoom] = React.useState(initialZoom);
+
   if (!API_KEY) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-muted">
@@ -63,9 +71,20 @@ export function MapView({
     return { background: '#fff', glyphColor: '#000', borderColor: '#000' };
   };
 
+  const handleCameraChange = (ev: { detail: { center: any; zoom: any; } }) => {
+    setCenter(ev.detail.center);
+    setZoom(ev.detail.zoom);
+  }
+
   return (
     <APIProvider apiKey={API_KEY}>
-      <Map {...mapOptions}>
+      <Map 
+        {...mapOptions}
+        center={center}
+        zoom={zoom}
+        onCameraChanged={handleCameraChange}
+        gestureHandling={isMobile ? 'greedy' : 'cooperative'}
+      >
         {jobs.filter(j => j.status !== 'Completed').map(job => (
           <AdvancedMarker key={job.id} position={job.location} onClick={() => onJobClick(job.id)}>
             <Pin {...getJobPinProps(job)}>
