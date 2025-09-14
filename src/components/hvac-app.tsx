@@ -225,7 +225,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
           </SidebarContent>
         </Sidebar>
 
-        <div className="flex flex-col">
+        <div className="flex flex-col min-w-0">
           <header className="flex items-center justify-between border-b p-2 h-14">
             <SidebarTrigger />
             <div className="flex items-center gap-2">
