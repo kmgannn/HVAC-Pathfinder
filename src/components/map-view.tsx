@@ -26,6 +26,7 @@ interface MapViewProps {
   assignedTechnicianId: string | null;
   onJobClick: (jobId: string) => void;
   onClusterClick: (cluster: JobCluster) => void;
+  onTechnicianClick: (technicianId: string) => void;
 }
 
 export function MapView({
@@ -37,6 +38,7 @@ export function MapView({
   assignedTechnicianId,
   onJobClick,
   onClusterClick,
+  onTechnicianClick,
 }: MapViewProps) {
     const isMobile = useIsMobile();
     const [center, setCenter] = React.useState(initialCenter);
@@ -91,8 +93,7 @@ export function MapView({
         center={center}
         zoom={zoom}
         onCameraChanged={handleCameraChange}
-        gestureHandling={isMobile ? 'greedy' : 'cooperative'}
-        disableDefaultUI={isMobile}
+        gestureHandling={'cooperative'}
       >
         {jobs.filter(j => j.status !== 'Completed').map(job => (
           <AdvancedMarker key={job.id} position={job.location} onClick={() => onJobClick(job.id)}>
@@ -103,7 +104,7 @@ export function MapView({
         ))}
 
         {technicians.map(tech => (
-          <AdvancedMarker key={tech.id} position={tech.homeBase}>
+          <AdvancedMarker key={tech.id} position={tech.homeBase} onClick={() => onTechnicianClick(tech.id)}>
             <Pin {...getTechPinProps(tech)}>
               <User size={16} />
             </Pin>

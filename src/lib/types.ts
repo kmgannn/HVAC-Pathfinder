@@ -1,4 +1,4 @@
-export type Skill = 'Installation' | 'Repair' | 'Maintenance' | 'Diagnostics';
+export type Skill = 'Installation' | 'Repair' | 'Maintenance' | 'Diagnostics' | 'Commercial HVAC' | 'Residential HVAC' | 'Refrigeration' | 'System Design';
 
 export type Job = {
   id: string;

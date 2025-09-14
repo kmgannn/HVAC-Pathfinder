@@ -21,6 +21,8 @@ import TechnicianList from './technician-list';
 import ClusterPanel from './cluster-panel';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 import { Loader, Sparkles } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { Badge } from './ui/badge';
 
 type LoadingStates = 'idle' | 'suggestingClusters' | 'recommendingTechnician';
 
@@ -39,6 +41,8 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
   const [assignedTechnicianId, setAssignedTechnicianId] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState<LoadingStates>('idle');
   const [reasoning, setReasoning] = React.useState<string | null>(null);
+  const [selectedTechnician, setSelectedTechnician] = React.useState<Technician | null>(null);
+
 
   const { toast } = useToast();
   
@@ -146,7 +150,8 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
     setLoading('recommendingTechnician');
 
     const clusterJobs = jobs.filter(job => activeCluster.jobIds.includes(job.id));
-    
+    const allRequiredSkills = Array.from(new Set(clusterJobs.flatMap(j => j.requiredSkills)))
+
     const input = {
       jobCluster: clusterJobs.map(job => ({
         jobId: job.id,
@@ -240,19 +245,26 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
     
     setAssignedTechnicianId(null);
   };
+
+  const handleTechnicianClick = (technicianId: string) => {
+    const technician = technicians.find(t => t.id === technicianId);
+    if (technician) {
+      setSelectedTechnician(technician);
+    }
+  };
   
   const allJobs = jobs; 
   const unassignedJobs = jobs.filter(job => job.status === 'Unassigned');
 
   return (
     <SidebarProvider>
-       <div className="flex h-screen w-full">
-        <Sidebar collapsible="icon" variant="sidebar" side="left" className="border-r">
+      <div className="flex h-screen bg-background">
+        <Sidebar>
           <SidebarHeader>
-             <div className="flex items-center gap-2 font-headline font-semibold text-lg p-2">
-                <DashboardIcon className="text-primary size-7" />
-                <span className="group-data-[collapsible=icon]:hidden">HVAC Pathfinder</span>
-             </div>
+            <div className="flex items-center gap-2 font-headline font-semibold text-lg p-2">
+              <DashboardIcon className="text-primary size-7" />
+              <span className="group-data-[collapsible=icon]:hidden">HVAC Pathfinder</span>
+            </div>
           </SidebarHeader>
           <SidebarContent>
             <Tabs defaultValue="jobs" className="flex flex-col h-full p-2">
@@ -300,6 +312,7 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
               assignedTechnicianId={assignedTechnicianId}
               onJobClick={(jobId) => handleJobSelect(jobId, !selectedJobIds.has(jobId))}
               onClusterClick={handleClusterSelect}
+              onTechnicianClick={handleTechnicianClick}
             />
             
             {activeCluster && (
@@ -326,6 +339,36 @@ export default function HvacApp({ jobs: initialJobs, technicians: initialTechs }
               {reasoning}
             </DialogDescription>
           </DialogHeader>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!selectedTechnician} onOpenChange={(open) => !open && setSelectedTechnician(null)}>
+        <DialogContent>
+          {selectedTechnician && (
+            <>
+              <DialogHeader>
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-16 w-16">
+                    <AvatarImage src={selectedTechnician.avatarUrl} alt={selectedTechnician.name} />
+                    <AvatarFallback>{selectedTechnician.name.slice(0, 2)}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <DialogTitle className="text-2xl">{selectedTechnician.name}</DialogTitle>
+                    <DialogDescription>
+                      Workload: {selectedTechnician.workload} jobs
+                    </DialogDescription>
+                  </div>
+                </div>
+              </DialogHeader>
+              <div className="pt-4">
+                <h3 className="font-semibold mb-2">Skills</h3>
+                <div className="flex flex-wrap gap-2">
+                  {selectedTechnician.skills.map(skill => (
+                    <Badge key={skill} variant="secondary">{skill}</Badge>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </SidebarProvider>

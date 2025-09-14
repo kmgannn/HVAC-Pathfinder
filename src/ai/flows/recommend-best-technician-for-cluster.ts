@@ -46,23 +46,21 @@ const prompt = ai.definePrompt({
 Consider the following factors when making your recommendation:
 
 - Proximity: The closer the technician is to the job cluster, the better.
-- Skills: The technician should have all the skills required for the job cluster.
-- Workload: The technician should have a reasonable workload.
+- Skills: The technician should have all the skills required for the job cluster. A perfect skill match is required.
+- Workload: Prefer technicians with a lighter workload.
 
 Job Cluster:
 {{#each jobCluster}}
-  - Job ID: {{this.jobId}}, Location: {{this.latitude}}, {{this.longitude}}, Required Skills: {{this.requiredSkills}}
+  - Job ID: {{this.jobId}}, Location: {{this.latitude}}, {{this.longitude}}, Required Skills: {{#each this.requiredSkills}}{{this}}, {{/each}}
 {{/each}}
 
 Available Technicians:
 {{#each availableTechnicians}}
-  - Technician ID: {{this.technicianId}}, Location: {{this.latitude}}, {{this.longitude}}, Skills: {{this.skills}}, Workload: {{this.currentWorkload}}
+  - Technician ID: {{this.technicianId}}, Location: {{this.latitude}}, {{this.longitude}}, Skills: {{#each this.skills}}{{this}}, {{/each}}, Workload: {{this.currentWorkload}}
 {{/each}}
 
 
-Based on these factors, which technician is the best fit for this job cluster? Explain your reasoning.
-
-Technician ID:`, // Output should just be the Technician ID, the flow will add the reason.
+Based on these factors, which technician is the best fit for this job cluster? The technician must possess all required skills for all jobs in the cluster. If no technician has all the required skills, you must not recommend a technician. Explain your reasoning for the chosen technician. If no technician is qualified, explain why.`,
 });
 
 const recommendBestTechnicianForClusterFlow = ai.defineFlow(
@@ -73,9 +71,12 @@ const recommendBestTechnicianForClusterFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await prompt(input);
+    if (!output?.technicianId) {
+      throw new Error("Could not find a suitable technician for this cluster. " + (output?.reason || ""));
+    }
     return {
-      technicianId: output!.technicianId,
-      reason: `Recommended technician ${output!.technicianId} based on proximity, skills, and workload.`, // Customize the reason as needed
+      technicianId: output.technicianId,
+      reason: output.reason || `Recommended technician ${output.technicianId} based on proximity, skills, and workload.`,
     };
   }
 );
