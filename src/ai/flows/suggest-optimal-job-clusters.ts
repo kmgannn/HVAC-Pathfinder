@@ -60,8 +60,10 @@ const prompt = ai.definePrompt({
 Consider these factors when creating clusters:
 
 *   **Proximity:** Group jobs that are geographically close to each other.
-*   **Technician Availability:** Consider the location and availability of technicians. Assign clusters to technicians who are nearby and have the necessary skills. Be conservative in the number of jobs assigned to any one technician. It is better to leave some clusters unassigned than over-assign technicians.
-*   **Skills Match:** If you know the skills required for each job, try to match clusters to technicians with the appropriate skills.  However, this information is not currently available.
+*   **Technician Availability:** Consider the location and availability of technicians. Assign clusters to technicians who are nearby and have the necessary skills.
+*   **Skills Match:** Match clusters to technicians with the appropriate skills.
+
+It is better to leave some clusters unassigned than to over-assign technicians. If no technician is obviously best suited for a cluster, omit the technicianId for that cluster.
 
 Here's the input data:
 
@@ -77,7 +79,7 @@ Technician Availability:
 
 Preferred Number of Clusters: {{preferredClusterCount}}
 
-Based on this information, suggest the optimal job clusters. In addition to the jobIds in each cluster, also include the technicianId of the technician best suited for each cluster, if applicable.  If no technician is obviously best suited, then omit the technicianId.
+Based on this information, suggest the optimal job clusters. In addition to the jobIds in each cluster, also include the technicianId of the technician best suited for each cluster, if applicable.
 Also, include a brief summary of your reasoning.`, 
 });
 
@@ -89,6 +91,9 @@ const suggestOptimalJobClustersFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await prompt(input);
-    return output!;
+    if (!output) {
+      throw new Error("The AI model did not return a valid output.");
+    }
+    return output;
   }
 );
