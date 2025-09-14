@@ -28,8 +28,8 @@ const RecommendBestTechnicianForClusterInputSchema = z.object({
 export type RecommendBestTechnicianForClusterInput = z.infer<typeof RecommendBestTechnicianForClusterInputSchema>;
 
 const RecommendBestTechnicianForClusterOutputSchema = z.object({
-  technicianId: z.string().describe('The ID of the recommended technician.'),
-  reason: z.string().describe('The reason for recommending this technician.'),
+  technicianId: z.string().optional().describe('The ID of the recommended technician. Omit if no one is qualified.'),
+  reason: z.string().describe('The reason for recommending this technician, or an explanation for why no one was recommended.'),
 });
 export type RecommendBestTechnicianForClusterOutput = z.infer<typeof RecommendBestTechnicianForClusterOutputSchema>;
 
@@ -46,7 +46,7 @@ const prompt = ai.definePrompt({
 Consider the following factors when making your recommendation:
 
 - Proximity: The closer the technician is to the job cluster, the better.
-- Skills: The technician should have all the skills required for the job cluster. A perfect skill match is required.
+- Skills: The technician must have all the skills required for all jobs in the cluster. A perfect skill match is mandatory.
 - Workload: Prefer technicians with a lighter workload.
 
 Job Cluster:
@@ -60,7 +60,9 @@ Available Technicians:
 {{/each}}
 
 
-Based on these factors, which technician is the best fit for this job cluster? The technician must possess all required skills for all jobs in the cluster. If no technician has all the required skills, you must not recommend a technician. Explain your reasoning for the chosen technician. If no technician is qualified, explain why.`,
+Based on these factors, which technician is the best fit for this job cluster? 
+
+**IMPORTANT**: The technician MUST possess all required skills for all jobs in the cluster. If no single technician has all the required skills, you MUST NOT recommend a technician. Instead, set the technicianId to null and explain in the 'reason' field that no technician was qualified due to missing skills.`,
 });
 
 const recommendBestTechnicianForClusterFlow = ai.defineFlow(
@@ -71,8 +73,11 @@ const recommendBestTechnicianForClusterFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await prompt(input);
-    if (!output?.technicianId) {
-      throw new Error(`Could not find a suitable technician. ${output?.reason || 'No qualified technician available.'}`);
+    if (!output) {
+      throw new Error("The AI model did not return a valid response.");
+    }
+    if (!output.technicianId) {
+      throw new Error(output.reason || 'No qualified technician available for this job cluster.');
     }
     return {
       technicianId: output.technicianId,
